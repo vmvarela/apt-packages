@@ -29,7 +29,7 @@ on:
 
 # Publisher contract (docs/receivers.md in vmvarela/package-distribution).
 env:
-  PACKAGE_DISTRIBUTION_SHA: 5bf2717135b4c5018ec2897c9c7ad6d2bf343d3a
+  PACKAGE_DISTRIBUTION_SHA: 45054389afb720f5f3edce28fc82e8ca82215085
 
 concurrency:
   group: pages
