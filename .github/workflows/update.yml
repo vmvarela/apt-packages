@@ -2,20 +2,14 @@ name: Update APT Repository
 
 on:
   repository_dispatch:
-    types: [update-sql-pipe, update-ghoten, update-damas, update-ztd, update-zepp-life]
+    types: [update-package, update-sql-pipe, update-ghoten, update-damas, update-ztd, update-zepp-life]
   workflow_dispatch:
     inputs:
       package:
         description: "Package whose release triggered the rebuild"
         required: true
         default: sql-pipe
-        type: choice
-        options:
-          - sql-pipe
-          - ghoten
-          - damas
-          - ztd
-          - zepp-life
+        type: string
       version:
         description: "Release version without v; leave empty to use latest stable"
         required: false
@@ -29,7 +23,7 @@ on:
 
 # Publisher contract (docs/receivers.md in vmvarela/package-distribution).
 env:
-  PACKAGE_DISTRIBUTION_SHA: 45054389afb720f5f3edce28fc82e8ca82215085
+  PACKAGE_DISTRIBUTION_SHA: 4b257f29aa62ff493f526276cc02916309b65a2f
 
 concurrency:
   group: pages
@@ -67,39 +61,11 @@ jobs:
         shell: bash
         env:
           EVENT_ACTION: ${{ github.event.action }}
-          INPUT_PACKAGE: ${{ github.event.inputs.package }}
-          REQUESTED_VERSION: ${{ github.event.client_payload.version || github.event.inputs.version }}
+          EVENT_PACKAGE: ${{ github.event.client_payload.package }}
+          INPUT_PACKAGE: ${{ inputs.package }}
+          REQUESTED_VERSION: ${{ github.event.client_payload.version || inputs.version }}
           GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-
-          case "${EVENT_ACTION:-${INPUT_PACKAGE:-}}" in
-            update-sql-pipe|sql-pipe) target="sql-pipe" ;;
-            update-ghoten|ghoten) target="ghoten" ;;
-            update-damas|damas) target="damas" ;;
-            update-ztd|ztd) target="ztd" ;;
-            update-zepp-life|zepp-life) target="zepp-life" ;;
-            *) echo "::error::Unknown package update event."; exit 1 ;;
-          esac
-
-          catalog="package-distribution/catalog/${target}.json"
-          repo="$(jq -r '.repo' "$catalog")"
-          version="${REQUESTED_VERSION:-}"
-          version="${version#v}"
-          if [[ -z "$version" ]]; then
-            version="$(gh api "repos/${repo}/releases/latest" --jq .tag_name)"
-            version="${version#v}"
-          fi
-          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "::error::Not a stable release version for ${target}: ${version}"
-            exit 1
-          fi
-
-          {
-            echo "target=${target}"
-            echo "catalog=${catalog}"
-            echo "version=${version}"
-          } >> "$GITHUB_OUTPUT"
+        run: bash package-distribution/scripts/resolve-update.sh apt "$GITHUB_REPOSITORY"
 
       - name: Import signing key
         env:
