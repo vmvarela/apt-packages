@@ -1,0 +1,91 @@
+name: Verify APT installation
+
+on:
+  workflow_call:
+    inputs:
+      packages:
+        description: JSON array of published package and version pairs
+        required: true
+        type: string
+  pull_request:
+    paths:
+      - .github/workflows/update.yml
+      - .github/workflows/verify-apt-install.yml
+
+permissions: {}
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      packages: ${{ steps.matrix.outputs.packages }}
+    steps:
+      - uses: actions/checkout@v7
+        if: inputs.packages == ''
+        with:
+          persist-credentials: false
+      - name: Select versions to install
+        id: matrix
+        env:
+          PUBLISHED: ${{ inputs.packages }}
+        run: |
+          packages="$PUBLISHED"
+          if [ -z "$packages" ]; then
+            packages="$(jq -cs 'map({package, version: .architectures.amd64[0].version})' state/*/state.json)"
+          fi
+          echo "packages=$packages" >> "$GITHUB_OUTPUT"
+
+  install:
+    name: Install ${{ matrix.package }} ${{ matrix.version }}
+    needs: plan
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.packages) }}
+    runs-on: ubuntu-latest
+    container: debian:trixie-slim
+    timeout-minutes: 5
+    env:
+      PACKAGE: ${{ matrix.package }}
+      VERSION: ${{ matrix.version }}
+    steps:
+      - name: Verify installation from the public APT repository
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          [[ "$PACKAGE" =~ ^[a-z0-9][a-z0-9.+-]*$ && "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+
+          apt-get -o APT::Update::Error-Mode=any update -qq
+          apt-get install -y --no-install-recommends ca-certificates curl
+
+          keyring=/etc/apt/keyrings/vmvarela.asc
+          source=/etc/apt/sources.list.d/vmvarela.list
+          install -d -m 0755 /etc/apt/keyrings
+          curl -fsSL https://vmvarela.github.io/apt-packages/key.gpg -o "$keyring"
+          chmod 0644 "$keyring"
+          printf 'deb [signed-by=%s] https://vmvarela.github.io/apt-packages stable main\n' "$keyring" > "$source"
+          apt_options=(-o "Dir::Etc::sourcelist=$source" -o Dir::Etc::sourceparts=-)
+
+          for attempt in 1 2 3; do
+            if apt-get "${apt_options[@]}" -o APT::Update::Error-Mode=any update -qq; then
+              candidate="$(apt-cache "${apt_options[@]}" policy "$PACKAGE" | awk '$1 == "Candidate:" {print $2}')"
+              if [ "$candidate" = "$VERSION" ]; then break; fi
+            fi
+            if [ "$attempt" -eq 3 ]; then
+              echo "::error::The public APT index did not offer $PACKAGE $VERSION"
+              exit 1
+            fi
+            sleep 10
+          done
+
+          apt-get "${apt_options[@]}" install -y --no-install-recommends "$PACKAGE=$VERSION"
+          test "$(dpkg-query -W -f '${Version}.${Architecture}' "$PACKAGE")" = "$VERSION.amd64"
+          if [ "$PACKAGE" = sql-pipe ]; then
+            actual="$(sql-pipe --version 2>&1)"
+            printf '%s\n' "$actual"
+            test "$actual" = "sql-pipe $VERSION"
+            test "$(printf 'name\nAda\n' | sql-pipe 'SELECT name FROM t')" = Ada
+          fi
