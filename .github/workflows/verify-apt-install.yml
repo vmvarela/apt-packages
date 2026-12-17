@@ -1,0 +1,59 @@
+name: Verify APT installation
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: Published sql-pipe version to install
+        required: true
+        type: string
+  pull_request:
+    paths:
+      - .github/workflows/update.yml
+      - .github/workflows/verify-apt-install.yml
+
+permissions: {}
+
+jobs:
+  install:
+    runs-on: ubuntu-latest
+    container: debian:trixie-slim
+    timeout-minutes: 5
+    env:
+      VERSION: ${{ inputs.version }}
+    steps:
+      - name: Install sql-pipe from the public APT repository
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          apt-get -o APT::Update::Error-Mode=any update -qq
+          apt-get install -y --no-install-recommends ca-certificates curl
+
+          keyring=/etc/apt/keyrings/vmvarela.asc
+          source=/etc/apt/sources.list.d/vmvarela.list
+          install -d -m 0755 /etc/apt/keyrings
+          curl -fsSL https://vmvarela.github.io/apt-packages/key.gpg -o "$keyring"
+          chmod 0644 "$keyring"
+          printf 'deb [signed-by=%s] https://vmvarela.github.io/apt-packages stable main\n' "$keyring" > "$source"
+          apt_options=(-o "Dir::Etc::sourcelist=$source" -o Dir::Etc::sourceparts=-)
+
+          for attempt in 1 2 3; do
+            if apt-get "${apt_options[@]}" -o APT::Update::Error-Mode=any update -qq; then
+              candidate="$(apt-cache "${apt_options[@]}" policy sql-pipe | awk '$1 == "Candidate:" {print $2}')"
+              version="${VERSION:-$candidate}"
+              if [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && "$candidate" == "$version" ]]; then break; fi
+            fi
+            if [[ "$attempt" == 3 ]]; then
+              echo "::error::The public APT index did not offer sql-pipe ${VERSION:-latest}"
+              exit 1
+            fi
+            sleep 10
+          done
+
+          apt-get "${apt_options[@]}" install -y --no-install-recommends "sql-pipe=$version"
+          test "$(dpkg-query -W -f '${Version}.${Architecture}' sql-pipe)" = "$version.amd64"
+          actual="$(sql-pipe --version 2>&1)"
+          printf '%s\n' "$actual"
+          test "$actual" = "sql-pipe $version"
+          test "$(printf 'name\nAda\n' | sql-pipe 'SELECT name FROM t')" = Ada
