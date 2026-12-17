@@ -37,6 +37,8 @@ concurrency:
 
 jobs:
   build-and-deploy:
+    outputs:
+      sql-pipe-version: ${{ steps.publish.outputs.deploy == 'true' && steps.vars.outputs.target == 'sql-pipe' && steps.vars.outputs.version || '' }}
     name: Build and deploy APT repository
     runs-on: ubuntu-latest
     environment:
@@ -237,3 +239,12 @@ jobs:
               -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
               commit -m "${message}"
           git push origin HEAD:main
+
+  verify-install:
+    name: Verify published sql-pipe DEB
+    needs: build-and-deploy
+    if: needs.build-and-deploy.outputs.sql-pipe-version != ''
+    permissions: {}
+    uses: ./.github/workflows/verify-apt-install.yml
+    with:
+      version: ${{ needs.build-and-deploy.outputs.sql-pipe-version }}
