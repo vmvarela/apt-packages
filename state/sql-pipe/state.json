@@ -4,50 +4,50 @@
   "architectures": {
     "amd64": [
       {
+        "version": "0.30.0",
+        "sha256": "24aced9713ab0f5c64b57f1ab128602905c720e05bba91158683b7ee96c38764",
+        "file": "sql-pipe_0.30.0_amd64.deb"
+      },
+      {
         "version": "0.29.0",
         "sha256": "83c983bab6440e2e6dc19bc3bd8481013e3a865442c78ad993b86f8247fe5894",
         "file": "sql-pipe_0.29.0_amd64.deb"
-      },
-      {
-        "version": "0.28.2",
-        "sha256": "fa8bacce667086a07bfb109b78646f489460859dc5a68f7840e274779a1b633d",
-        "file": "sql-pipe_0.28.2_amd64.deb"
       }
     ],
     "arm64": [
       {
+        "version": "0.30.0",
+        "sha256": "c9f568bbfe7d22970cb6d8fc10a5f970bce44a5f0288e7b4bd0e6428d5610b9a",
+        "file": "sql-pipe_0.30.0_arm64.deb"
+      },
+      {
         "version": "0.29.0",
         "sha256": "22f66868af0d166d17ab458786bde3bb09e5cf7ddd30399f60bed8088609a4c2",
         "file": "sql-pipe_0.29.0_arm64.deb"
-      },
-      {
-        "version": "0.28.2",
-        "sha256": "9ce9ca978d0669073c11a39a56ea1a88e8e7f51a3f10da9a901f2e84132c083f",
-        "file": "sql-pipe_0.28.2_arm64.deb"
       }
     ],
     "armhf": [
       {
+        "version": "0.30.0",
+        "sha256": "b7d6bb35124ee383badc21ff71c422739ff1b87a17272d20ab927ac52b4db293",
+        "file": "sql-pipe_0.30.0_armhf.deb"
+      },
+      {
         "version": "0.29.0",
         "sha256": "88ecb8d0203c7a7d0bbe806e8e1030d767ec562531e57fc0fe26edc5fe4c5955",
         "file": "sql-pipe_0.29.0_armhf.deb"
-      },
-      {
-        "version": "0.28.2",
-        "sha256": "a939db3678cc5e5b2628f51cc76480ca52640d11850d3d3305c9982b3784c5e7",
-        "file": "sql-pipe_0.28.2_armhf.deb"
       }
     ],
     "i386": [
       {
+        "version": "0.30.0",
+        "sha256": "b26e0529f9f4aee3462152115abebdfdcb1e2012bac6ca919eaeb970c1899d66",
+        "file": "sql-pipe_0.30.0_i386.deb"
+      },
+      {
         "version": "0.29.0",
         "sha256": "3ed8cb547ad96096b08ef187f54aa1f51b858bf3d1fc6c7858011748b09851f6",
         "file": "sql-pipe_0.29.0_i386.deb"
-      },
-      {
-        "version": "0.28.2",
-        "sha256": "a2368dc573c5116df0cb3fd9a6a14a2a01ac933eefd7473c414cf0ed1e303c0d",
-        "file": "sql-pipe_0.28.2_i386.deb"
       }
     ]
   }
